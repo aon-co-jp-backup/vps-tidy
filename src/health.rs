@@ -135,8 +135,8 @@ pub fn worst(disks: &[DiskHealth]) -> Status {
     disks.iter().map(|d| d.status).max().unwrap_or(Status::Unknown)
 }
 
-fn limits() -> rust_json::Limits {
-    rust_json::Limits { max_bytes: 4 * 1024 * 1024, max_depth: 16, reject_duplicate_keys: false }
+fn limits() -> rjson::Limits {
+    rjson::Limits { max_bytes: 4 * 1024 * 1024, max_depth: 16, reject_duplicate_keys: false }
 }
 
 // ---- smartctl(Linux/macOS)-------------------------------------------------
@@ -234,7 +234,7 @@ struct NvmeLog {
 
 /// `smartctl --json -a <dev>` の出力から、1台の状態を作る。
 pub fn parse_smartctl(json: &str) -> Result<DiskHealth> {
-    let o: SmartctlOut = rust_json::from_str_secure(json, &limits()).map_err(|e| anyhow::anyhow!("smartctl の出力を読めません: {e}"))?;
+    let o: SmartctlOut = rjson::from_str_secure(json, &limits()).map_err(|e| anyhow::anyhow!("smartctl の出力を読めません: {e}"))?;
     let name = o.device.map(|d| d.name).unwrap_or_default();
     let model = o.model_name.unwrap_or_else(|| "(不明)".to_string());
     let kind = if o.nvme_smart_health_information_log.is_some() {
@@ -310,7 +310,7 @@ pub fn collect() -> Vec<DiskHealth> {
             return vec![unavailable("smartctl が見つかりません(smartmontools を入れると、SMART を取得できます)")];
         }
     };
-    let devs: Vec<String> = rust_json::from_str_secure::<ScanOut>(&scan, &limits()).map(|s| s.devices.into_iter().map(|d| d.name).collect()).unwrap_or_default();
+    let devs: Vec<String> = rjson::from_str_secure::<ScanOut>(&scan, &limits()).map(|s| s.devices.into_iter().map(|d| d.name).collect()).unwrap_or_default();
     if devs.is_empty() {
         return vec![unavailable("SMART を読めるディスクが見つかりません(仮想ディスクでは、読めないことが多い)")];
     }
@@ -374,9 +374,9 @@ pub fn parse_windows_disks(json: &str) -> Result<Vec<DiskHealth>> {
         return Ok(vec![]);
     }
     let disks: Vec<WinDisk> = if trimmed.starts_with('[') {
-        rust_json::from_str_secure(trimmed, &limits()).map_err(|e| anyhow::anyhow!("ディスク情報を読めません: {e}"))?
+        rjson::from_str_secure(trimmed, &limits()).map_err(|e| anyhow::anyhow!("ディスク情報を読めません: {e}"))?
     } else {
-        vec![rust_json::from_str_secure(trimmed, &limits()).map_err(|e| anyhow::anyhow!("ディスク情報を読めません: {e}"))?]
+        vec![rjson::from_str_secure(trimmed, &limits()).map_err(|e| anyhow::anyhow!("ディスク情報を読めません: {e}"))?]
     };
     Ok(disks
         .into_iter()
