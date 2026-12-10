@@ -12,7 +12,7 @@ readme = "README.md"
 serde = { version = "1", features = ["derive"] }
 toml = "1"
 glob = "0.3"
-anyhow = "1"
+anyhow = { package = "rstd-anyhow", git = "https://github.com/aon-co-jp/RStd" }  # rstd (1)
 serde_json = "1"
 # JSON は、RJSON(上限つきで読む)で読む。方針の正本は RJSON の README。
 rjson = { path = "../RJSON" }
